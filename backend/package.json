@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "build:frontend": "cd ../frontend && npm run build",
+    "start:single": "npm run build:frontend && npm start"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
