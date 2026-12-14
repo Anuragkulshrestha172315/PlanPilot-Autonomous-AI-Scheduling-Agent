@@ -15,8 +15,8 @@ function App() {
 
   if (status === "checking") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f7f4]">
-        <span className="text-sm font-medium text-slate-500">Opening your space…</span>
+      <main className="flex min-h-screen items-center justify-center bg-[var(--page-bg)]">
+        <span className="text-sm font-medium text-[var(--text-secondary)]">Opening your space…</span>
       </main>
     );
   }

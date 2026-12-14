@@ -7,7 +7,7 @@ export default function AuthLayout() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
-      <div className="grid w-full max-w-[1020px] overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(27,39,34,0.08)] md:min-h-[640px] md:grid-cols-[0.92fr_1.08fr]">
+      <div className="grid w-full max-w-[1020px] overflow-hidden rounded-[28px] bg-[var(--surface)] shadow-[0_24px_80px_var(--shadow)] md:min-h-[640px] md:grid-cols-[0.92fr_1.08fr]">
         <section className="flex flex-col justify-between bg-[#173b2b] p-8 text-white sm:p-11">
           <BrandMark light />
           <div className="my-12 max-w-sm">
@@ -32,14 +32,14 @@ export default function AuthLayout() {
           <div className="w-full max-w-[360px]">
             <div className="mb-10 flex items-center justify-between md:hidden">
               <BrandMark />
-              <span className="text-xs text-slate-400">Your AI space</span>
+              <span className="text-xs text-[var(--text-muted)]">Your AI space</span>
             </div>
             <Outlet />
-            <p className="mt-8 text-center text-sm text-slate-500">
+            <p className="mt-8 text-center text-sm text-[var(--text-secondary)]">
               {isRegister ? "Already have an account?" : "New to Downbot?"}{" "}
               <Link
                 to={isRegister ? "/login" : "/register"}
-                className="font-semibold text-[#246447] underline-offset-4 hover:underline"
+                className="font-semibold text-[var(--accent)] underline-offset-4 hover:underline"
               >
                 {isRegister ? "Sign in" : "Create an account"}
               </Link>

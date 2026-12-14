@@ -6,6 +6,22 @@
     <meta name="theme-color" content="#f7f7f4" />
     <meta name="description" content="Sign in to Downbot, your space for AI conversations." />
     <title>Downbot — Your AI space</title>
+    <script>
+      (() => {
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+        const applyTheme = () => {
+          const theme = media.matches ? "dark" : "light";
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+          document.querySelector('meta[name="theme-color"]')?.setAttribute(
+            "content",
+            theme === "dark" ? "#101713" : "#f7f7f4",
+          );
+        };
+        applyTheme();
+        media.addEventListener("change", applyTheme);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

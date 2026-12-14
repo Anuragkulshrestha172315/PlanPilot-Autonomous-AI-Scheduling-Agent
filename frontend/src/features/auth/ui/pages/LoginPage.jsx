@@ -18,9 +18,9 @@ export default function LoginPage() {
 
   return (
     <div>
-      <p className="text-sm font-medium text-[#4c8b68]">Welcome back</p>
-      <h2 className="mt-2 text-[32px] font-semibold tracking-[-0.04em] text-[#17211f]">Sign in to Downbot</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-500">Pick up where your curiosity left off.</p>
+      <p className="text-sm font-medium text-[var(--accent)]">Welcome back</p>
+      <h2 className="mt-2 text-[32px] font-semibold tracking-[-0.04em] text-[var(--text-primary)]">Sign in to Downbot</h2>
+      <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">Pick up where your curiosity left off.</p>
 
       <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
         <AuthField
@@ -43,7 +43,7 @@ export default function LoginPage() {
         <SubmitButton loading={status === "checking"}>Sign in</SubmitButton>
       </form>
 
-      <p className="mt-6 text-center text-xs leading-5 text-slate-400">
+      <p className="mt-6 text-center text-xs leading-5 text-[var(--text-muted)]">
         Your account is protected with secure, private sign-in.
       </p>
     </div>

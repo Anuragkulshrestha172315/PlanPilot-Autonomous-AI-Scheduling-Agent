@@ -19,9 +19,9 @@ export default function RegisterPage() {
 
   return (
     <div>
-      <p className="text-sm font-medium text-[#4c8b68]">Start here</p>
-      <h2 className="mt-2 text-[32px] font-semibold tracking-[-0.04em] text-[#17211f]">Create your account</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-500">A little space for your next big idea.</p>
+      <p className="text-sm font-medium text-[var(--accent)]">Start here</p>
+      <h2 className="mt-2 text-[32px] font-semibold tracking-[-0.04em] text-[var(--text-primary)]">Create your account</h2>
+      <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">A little space for your next big idea.</p>
 
       <form className="mt-8 space-y-4" onSubmit={handleSubmit}>
         <AuthField
@@ -49,7 +49,7 @@ export default function RegisterPage() {
           onChange={(event) => setPassword(event.target.value)}
           minLength={8}
         />
-        <p className="-mt-1 text-xs text-slate-400">Use at least 8 characters, including a letter and a number.</p>
+        <p className="-mt-1 text-xs text-[var(--text-muted)]">Use at least 8 characters, including a letter and a number.</p>
         {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         <SubmitButton loading={status === "checking"}>Create account</SubmitButton>
       </form>
