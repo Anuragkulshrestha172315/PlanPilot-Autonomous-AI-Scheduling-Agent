@@ -1,6 +1,6 @@
 # Downbot
 
-Downbot is an authentication-only foundation for an AI chat application. It currently includes account registration, sign-in, session refresh, sign-out, and a protected profile endpoint; chat and AI-provider features are intentionally not included.
+Downbot is an authentication foundation for an AI chat application. It includes account registration, sign-in, session refresh, sign-out, and a protected profile endpoint, along with initial Mongoose schemas for conversations and messages. Chat endpoints, UI, and AI-provider integrations are not yet implemented.
 
 ## Requirements
 

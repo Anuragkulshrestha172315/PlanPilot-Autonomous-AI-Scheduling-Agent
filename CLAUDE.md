@@ -4,7 +4,7 @@ This file is the central orientation guide for working on Downbot. The source fi
 
 ## 1. Product and current scope
 
-Downbot is intended to become an AI chat application for providers such as Gemini, ChatGPT, and Claude. **The current application implements authentication only.** It does not yet contain chat, AI-provider integrations, conversations, OAuth, password reset, email verification, or account settings.
+Downbot is intended to become an AI chat application for providers such as Gemini, ChatGPT, and Claude. The current application implements authentication and includes initial Mongoose schemas for conversations and messages. It does not yet contain chat endpoints or UI, AI-provider integrations, OAuth, password reset, email verification, or account settings.
 
 The current user journey is:
 
@@ -56,7 +56,10 @@ Downbot/
 │       ├── types/
 │       │   ├── api.js
 │       │   └── user.js
-│       ├── models/user.model.js
+│       ├── models/
+│       │   ├── user.model.js
+│       │   ├── conversation.model.js
+│       │   └── message.model.js
 │       ├── DAO/user.dao.js
 │       ├── controller/auth.controller.js
 │       ├── routes/
@@ -108,6 +111,8 @@ Downbot/
 | `backend/src/server.js` | Connects to MongoDB before starting the HTTP listener. |
 | `backend/src/app.js` | Configures Express middleware and mounts API, not-found, and error handlers in order. |
 | `backend/src/models/user.model.js` | User schema, password hashing hook, and password comparison method. |
+| `backend/src/models/conversation.model.js` | Conversation schema linked to its owner; Mongoose timestamps map to `createdAt` and `lastUpdate`. |
+| `backend/src/models/message.model.js` | Message schema with role validation and a reference to its conversation. |
 | `backend/src/DAO/user.dao.js` | The only data-access functions used by auth controllers. |
 | `backend/src/controller/auth.controller.js` | Registration, login, refresh, logout, and profile handlers. |
 | `backend/src/validators/auth.validator.js` | Registration and login validation chains. |
@@ -187,6 +192,10 @@ The schema's `pre("save")` hook hashes modified passwords with bcryptjs using 10
 
 The DAO exports `createUser`, `findUserByEmail`, `findUserById`, `findUserByIdWithRefreshToken`, `updateRefreshToken`, and `clearRefreshToken`. The email lookup explicitly selects the password for credential comparison; the refresh lookup explicitly selects the stored refresh token.
 
+### Conversation and message models
+
+`ConversationModel` stores a required User reference and title, a nullable `lastMessage` date, and Mongoose-managed `createdAt` and `lastUpdate` dates. `MessageModel` stores a required role (`user`, `assistant`, or `tool`), content, a required Conversation reference, and a `createdAt` date. These schemas do not yet have DAO functions or API endpoints.
+
 ### Tokens and cookie
 
 - Access JWT: `id` and `email` claims; signed with `ACCESS_TOKEN_SECRET`; expires after 15 minutes.
@@ -256,7 +265,7 @@ Available package scripts:
 
 ## 8. Working agreements for future changes
 
-1. Keep the current auth-only scope unless a feature request explicitly adds chat or AI integrations.
+1. Keep the current authentication and initial conversation/message model scope unless a feature request explicitly adds chat APIs or AI integrations.
 2. Preserve backend separation: routes → controller → DAO → model. Do not query Mongoose from controllers or routes.
 3. Use `sendSuccess()` for success responses and `AppError` plus centralized error middleware for failures.
 4. Keep API response envelope shapes consistent. Never expose password hashes, refresh tokens, or signing secrets.
@@ -269,6 +278,6 @@ Available package scripts:
 ## 9. Current limitations
 
 - The signed-in page is a placeholder for future authenticated product screens.
-- No chat/conversation persistence, provider selection, model API calls, OAuth, email flows, password reset, or deployment configuration is implemented.
+- No chat endpoints or UI, provider selection, model API calls, OAuth, email flows, password reset, or deployment configuration is implemented. Conversation/message schemas exist but are not yet used by application flows.
 - Refresh tokens are stored as the current JWT value on the user record. Changing this storage design requires coordinating rotation, logout, and replay checks.
 - There is no automated test suite configured yet; do not describe the project as having one until it is added.
