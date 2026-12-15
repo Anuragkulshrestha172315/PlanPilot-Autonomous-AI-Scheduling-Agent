@@ -1,5 +1,6 @@
 import { Router } from "express";
 import authRoutes from "./auth.routes.js";
+import conversationsRoutes from "./conversation.routes.js";
 
 const router = Router();
 router.use(
@@ -11,4 +12,5 @@ router.use(
   authRoutes,
 );
 
+router.use("/conversations", conversationsRoutes);
 export default router;
