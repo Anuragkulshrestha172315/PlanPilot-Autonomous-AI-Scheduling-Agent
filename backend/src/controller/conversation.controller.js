@@ -4,7 +4,8 @@ import { sendSuccess } from "../utils/apiResponse.js";
 import env from "../config/env.js";
 
 export async function handleMessage(req, res) {
-    const { content, conversationId } = req.body;
+    const { content, conversation } = req.body;
+    const user = req.user;
 
     if (!conversation) {
         

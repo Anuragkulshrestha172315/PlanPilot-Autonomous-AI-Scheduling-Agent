@@ -9,4 +9,6 @@ const conversationSchema = new mongoose.Schema(
   { timestamps: { createdAt: "createdAt", updatedAt: "lastUpdate" } },
 );
 
+conversationSchema.index({ user: 1, lastMessage: -1 });
+
 export const ConversationModel = mongoose.model("Conversation", conversationSchema);

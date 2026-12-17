@@ -17,6 +17,8 @@ const required = (name) => {
 const mongoUri = required("MONGO_URI");
 const accessTokenSecret = required("ACCESS_TOKEN_SECRET");
 const refreshTokenSecret = required("REFRESH_TOKEN_SECRET");
+const GROQ_API_KEY = required("GROQ_API_KEY");
+
 
 if (accessTokenSecret.length < 32 || refreshTokenSecret.length < 32) {
   throw new Error("JWT secrets must be at least 32 characters long");
@@ -28,4 +30,5 @@ export const config = Object.freeze({
   nodeEnv: process.env.NODE_ENV || "development",
   accessTokenSecret,
   refreshTokenSecret,
+  GROQ_API_KEY
 });
