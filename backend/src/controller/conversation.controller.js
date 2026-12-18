@@ -8,6 +8,7 @@ import {
 import {
     createMessage,
     findMessagesByConversationId,
+    findMessagesByConversationIdByUser
 } from "../DAO/message.dao.js";
 import model from "../services/ai/main.services.js";
 import { AIMessage, HumanMessage } from "langchain";
@@ -87,4 +88,24 @@ export async function handleMessage(req, res, next) {
     });
 
     res.end();
+}
+
+export async function getallConversations(req, res, next) {
+    const user = req.user;
+    
+    const conversations = await getallConversations(user._id);
+    return sendResponse(res, 200, 'Conversations retrieved successfully', {conversations});
+}
+
+export async function getMessagesByConversationIdByUser(req, res, next) {
+    const { conversationId } = req.params;
+    const user = req.user;
+
+    const conversation = await findConversationByIdForUser(conversationId, user._id);
+    if (!conversation) {
+        return next(new AppError(404, "Conversation not found"));
+    }
+
+    const messages = await findMessagesByConversationId(conversation._id);
+    return sendResponse(res, 200, 'Messages retrieved successfully', { messages });
 }

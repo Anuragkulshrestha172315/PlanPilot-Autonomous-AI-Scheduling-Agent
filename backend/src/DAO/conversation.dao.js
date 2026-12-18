@@ -57,3 +57,8 @@ export async function updateConversationForUser(conversationId, userId, updates)
 export async function deleteConversationForUser(conversationId, userId) {
   return ConversationModel.findOneAndDelete({ _id: conversationId, user: userId });
 }
+
+
+export async function getallConversations(userId) {
+  return ConversationModel.find({ user: userId });
+}

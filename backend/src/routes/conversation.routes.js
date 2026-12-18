@@ -14,5 +14,7 @@ router.post(
   validate,
   asyncHandler(handleMessage),
 );
-
+router.get("/", requireAuth, getallConversations);
 export default router;
+
+router.get("/messages/:conversationId", requireAuth, getMessagesByConversationIdByUser);
