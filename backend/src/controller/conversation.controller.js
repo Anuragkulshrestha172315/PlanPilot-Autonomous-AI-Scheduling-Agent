@@ -1,11 +1,28 @@
-import {Request, Response} from "express";
 import { AppError } from "../utils/AppError.js";
-import { sendSuccess } from "../utils/apiResponse.js";
-import env from "../config/env.js";
 import { generateTitle } from "../services/ai/ai-title.services.js";
-import { createConversation, findConversationByIdForUser,  } from "../DAO/conversation.dao.js"; 
-import model from "../services/ai/main.services.js"
+import {
+    createConversation,
+    findConversationByIdForUser,
+    updateConversationForUser,
+} from "../DAO/conversation.dao.js";
+import {
+    createMessage,
+    findMessagesByConversationId,
+} from "../DAO/message.dao.js";
+import model from "../services/ai/main.services.js";
+import { AIMessage, HumanMessage } from "langchain";
 
+function getTextContent(content) {
+    if (typeof content === "string") return content;
+    if (!Array.isArray(content)) return "";
+
+    return content
+        .map((block) => {
+            if (typeof block === "string") return block;
+            return typeof block?.text === "string" ? block.text : "";
+        })
+        .join("");
+}
 
 export async function handleMessage(req, res, next) {
     const { content, conversation: conversationId } = req.body;
@@ -14,7 +31,7 @@ export async function handleMessage(req, res, next) {
     let conversation = null;
 
     if (!conversationId) {
-        const title = await generateTitle(content);
+        const { title } = await generateTitle(content);
         conversation = await createConversation(user._id, title);
     } else {
         conversation = await findConversationByIdForUser(conversationId, user._id);
@@ -23,52 +40,51 @@ export async function handleMessage(req, res, next) {
         }
     }
 
-    const responce = await model.invoke(content);
+    const messages = (await findMessagesByConversationId(conversation._id))
+        .map((message) => {
+            if (message.role === "user") {
+                return new HumanMessage(message.content);
+            }
+            if (message.role === "assistant") {
+                return new AIMessage(message.content);
+            }
+            return null;
+        })
+        .filter(Boolean);
 
-    const message = await findMessageByIdForConversation(conversation._id)
-    .map(msg => {
-        if (msg.role === "user") {
-            return new humanMessage(msg.content);
-        }else if (msg.role === "assistant") {
-            return new assistantMessage(msg.content);
-        }
-        return null;
-    }).filter(Boolean);
-
-    message.push(new humanMessage(content));
+    messages.push(new HumanMessage(content));
 
     await createMessage({
-        role : "user",
-        content : content,
-        conversation : conversation._id,
-    })
+        role: "user",
+        content,
+        conversation: conversation._id,
+    });
 
-    const steam = await model.steam(message);
+    const stream = await model.stream(messages);
 
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
 
+    res.write(`data: ${JSON.stringify({ conversationId: conversation._id, title: conversation.title })}\n\n`);
 
-    res.write(`data: ${json.stringify({ conversationId: conversation._id, title: conversation.title })}\n\n`);
-
-
-
-
-    const aiChunk = null;
-    for await (const chunk of steam) {
-        if (aiChunk === null){
-            aiChunk = chunk;
-        } else {
-            aiChunk = aiChunk.concat(chunk);
-        }
-        res.write(`data: ${json.stringify({ chunks: chunk.content })}\n\n`);
+    let aiChunk = null;
+    for await (const chunk of stream) {
+        aiChunk = aiChunk === null ? chunk : aiChunk.concat(chunk);
+        res.write(`data: ${JSON.stringify({ chunks: getTextContent(chunk.content) })}\n\n`);
     }
-    res.end();
+
+    const assistantContent = getTextContent(aiChunk?.content);
 
     await createMessage({
-        role : "assistant",
-        content : aiChunk.content,
-        conversation : conversation._id,
-    })
- }
+        role: "assistant",
+        content: assistantContent,
+        conversation: conversation._id,
+    });
+
+    await updateConversationForUser(conversation._id, user._id, {
+        lastMessage: new Date(),
+    });
+
+    res.end();
+}
