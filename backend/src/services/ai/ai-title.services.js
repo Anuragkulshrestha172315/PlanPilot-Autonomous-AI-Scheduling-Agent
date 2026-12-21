@@ -1,14 +1,8 @@
-import { ChatGroq } from "@langchain/groq";
-import { config } from "../../config/env.js";
 import { SystemMessage, HumanMessage } from "langchain";
 import * as z from "zod";
+import model from "./main.services.js";
 
-const chatGroq = new ChatGroq({
-    model: "qwen/qwen3-32b",
-    apiKey: config.GROQ_API_KEY,
-});
-
-const structuredModel = chatGroq.withStructuredOutput(z.object({
+const structuredModel = model.withStructuredOutput(z.object({
     title : z.string().min(5).max(60).describe("The title of the conversation, should on the basis of the user' message."),
 }))
 
