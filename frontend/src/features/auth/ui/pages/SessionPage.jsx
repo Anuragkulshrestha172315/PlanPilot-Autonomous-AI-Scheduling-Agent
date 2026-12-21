@@ -122,11 +122,25 @@ export default function SessionPage() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  useEffect(() => {
+    function handleSearchShortcut(event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+        setSidebarOpen(true);
+      }
+    }
+
+    window.addEventListener("keydown", handleSearchShortcut);
+    return () => window.removeEventListener("keydown", handleSearchShortcut);
+  }, []);
+
   function startNewChat() {
     setMessages([]);
     setConversationId(null);
     setInput("");
     setError("");
+    setSearchOpen(false);
     setSidebarOpen(false);
     textareaRef.current?.focus();
   }
