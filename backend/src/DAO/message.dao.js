@@ -22,6 +22,15 @@ export async function findMessagesByConversationId(conversationId) {
   return MessageModel.find({ conversation: conversationId }).sort({ createdAt: 1, _id: 1 });
 }
 
+/** Delete every message belonging to a conversation. */
+/**
+ * @param {string | import("mongoose").Types.ObjectId} conversationId
+ * @returns {Promise<import("mongoose").mongodb.DeleteResult>}
+ */
+export async function deleteMessagesByConversationId(conversationId) {
+  return MessageModel.deleteMany({ conversation: conversationId });
+}
+
 /** Find a message only if it belongs to the given conversation. */
 /**
  * @param {string | import("mongoose").Types.ObjectId} messageId

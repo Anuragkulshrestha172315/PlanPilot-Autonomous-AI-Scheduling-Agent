@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
+  deleteConversation,
   getallConversations,
   getMessagesByConversationIdByUser,
   handleMessage,
@@ -24,5 +25,6 @@ router.get(
   requireAuth,
   asyncHandler(getMessagesByConversationIdByUser),
 );
+router.delete("/:conversationId", requireAuth, asyncHandler(deleteConversation));
 
 export default router;

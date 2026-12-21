@@ -2,12 +2,14 @@ import { AppError } from "../utils/AppError.js";
 import { generateTitle } from "../services/ai/ai-title.services.js";
 import {
     createConversation,
+    deleteConversationForUser,
     findConversationByIdForUser,
     findConversationsByUserId,
     updateConversationForUser,
 } from "../DAO/conversation.dao.js";
 import {
     createMessage,
+    deleteMessagesByConversationId,
     findMessagesByConversationId,
 } from "../DAO/message.dao.js";
 import model from "../services/ai/main.services.js";
@@ -108,4 +110,17 @@ export async function getMessagesByConversationIdByUser(req, res, next) {
 
     const messages = await findMessagesByConversationId(conversation._id);
     return sendSuccess(res, 200, "Messages retrieved successfully", { messages });
+}
+
+export async function deleteConversation(req, res, next) {
+    const { conversationId } = req.params;
+    const user = req.user;
+
+    const conversation = await deleteConversationForUser(conversationId, user._id);
+    if (!conversation) {
+        return next(new AppError(404, "Conversation not found"));
+    }
+
+    await deleteMessagesByConversationId(conversation._id);
+    return sendSuccess(res, 200, "Conversation deleted successfully", {});
 }

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import BrandMark from "../components/BrandMark.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
+import {
+  deleteConversation as deleteConversationRequest,
+  fetchConversationMessages,
+  fetchConversations,
+  getConversationErrorMessage,
+} from "../../../conversations/api/conversationsApi.js";
 
 const suggestions = [
   {
@@ -37,6 +43,7 @@ function Icon({ name, className = "size-5" }) {
     settings: <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.1.9-1.1 1.9-1.4-.5a7.9 7.9 0 0 1-1.5.9l-.2 1.5h-2.2l-.3-1.5a7.9 7.9 0 0 1-1.6-.6l-1.3.8-1.6-1.5.8-1.3a7.9 7.9 0 0 1-.6-1.6l-1.5-.3v-2.2l1.5-.3a7.9 7.9 0 0 1 .6-1.6l-.8-1.3 1.5-1.6 1.3.8a7.9 7.9 0 0 1 1.6-.6l.3-1.5h2.2l.3 1.5a7.9 7.9 0 0 1 1.6.6l1.3-.8 1.6 1.5-.8 1.3a7.9 7.9 0 0 1 .6 1.6l1.5.3v2.2l-1.5.3a7.9 7.9 0 0 1-.6 1.6Z" /></>,
     sparkle: <><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z" /><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" /></>,
     sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+    trash: <><path d="M3 6h18M8 6V4h8v2m3 0-.8 14H5.8L5 6" /><path d="M10 11v5m4-5v5" /></>,
   };
 
   return (
@@ -108,6 +115,9 @@ export default function SessionPage() {
   const [messages, setMessages] = useState([]);
   const [conversations, setConversations] = useState([]);
   const [conversationId, setConversationId] = useState(null);
+  const [historyError, setHistoryError] = useState("");
+  const [deletingConversationId, setDeletingConversationId] = useState(null);
+  const selectionRequestRef = useRef(0);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
   const textareaRef = useRef(null);
@@ -117,6 +127,21 @@ export default function SessionPage() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("downbot-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    let active = true;
+    fetchConversations(accessToken)
+      .then((items) => {
+        if (active) setConversations(items);
+      })
+      .catch((requestError) => {
+        if (active) setHistoryError(getConversationErrorMessage(requestError));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -136,6 +161,7 @@ export default function SessionPage() {
   }, []);
 
   function startNewChat() {
+    selectionRequestRef.current += 1;
     setMessages([]);
     setConversationId(null);
     setInput("");
@@ -145,11 +171,52 @@ export default function SessionPage() {
     textareaRef.current?.focus();
   }
 
-  function selectConversation(conversation) {
-    setMessages(conversation.messages);
+  async function selectConversation(conversation) {
+    const requestId = ++selectionRequestRef.current;
     setConversationId(conversation.id);
     setError("");
     setSidebarOpen(false);
+    setHistoryError("");
+    if (conversation.loaded) {
+      setMessages(conversation.messages);
+      return;
+    }
+
+    setMessages([]);
+    try {
+      const loadedMessages = await fetchConversationMessages(conversation.id, accessToken);
+      if (requestId !== selectionRequestRef.current) return;
+      setMessages(loadedMessages);
+      setConversations((current) => current.map((item) => (
+        item.id === conversation.id
+          ? { ...item, messages: loadedMessages, loaded: true }
+          : item
+      )));
+    } catch (requestError) {
+      if (requestId === selectionRequestRef.current) {
+        setHistoryError(getConversationErrorMessage(requestError));
+      }
+    }
+  }
+
+  async function handleDeleteConversation(event, conversation) {
+    event.stopPropagation();
+    const confirmed = window.confirm(`Delete "${conversation.title}" from your chat history? This cannot be undone.`);
+    if (!confirmed) return;
+
+    setDeletingConversationId(conversation.id);
+    setHistoryError("");
+    try {
+      await deleteConversationRequest(conversation.id, accessToken);
+      setConversations((current) => current.filter((item) => item.id !== conversation.id));
+      if (conversationId === conversation.id) {
+        startNewChat();
+      }
+    } catch (requestError) {
+      setHistoryError(getConversationErrorMessage(requestError));
+    } finally {
+      setDeletingConversationId(null);
+    }
   }
 
   async function handleSubmit(event) {
@@ -179,13 +246,14 @@ export default function SessionPage() {
             const existing = current.find((item) => item.id === conversation.conversationId);
             if (existing) {
               return current.map((item) => item.id === conversation.conversationId
-                ? { ...item, messages: nextMessages }
+                ? { ...item, messages: nextMessages, loaded: true }
                 : item);
             }
             return [{
               id: conversation.conversationId,
               title: conversation.title,
               messages: nextMessages,
+              loaded: true,
             }, ...current];
           });
         },
@@ -287,20 +355,40 @@ export default function SessionPage() {
           />
         )}
 
+        {historyError && (
+        <p role="alert" className="mx-1 mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs leading-5 text-red-700">
+          {historyError}
+        </p>
+        )}
+
         <div className="mt-8 flex items-center justify-between px-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Recent</p>
         </div>
         <nav aria-label="Recent conversations" className="mt-2 flex-1 space-y-1 overflow-y-auto">
           {visibleConversations.length ? visibleConversations.map((conversation) => (
-            <button
-              type="button"
+            <div
               key={conversation.id}
-              onClick={() => selectConversation(conversation)}
-              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-[var(--surface)] ${conversationId === conversation.id ? "bg-[var(--surface)] text-[var(--text-primary)]" : "text-[var(--text-secondary)]"}`}
+              className={`group flex items-center rounded-lg transition hover:bg-[var(--surface)] ${conversationId === conversation.id ? "bg-[var(--surface)]" : ""}`}
             >
-              <span className="size-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
-              <span className="truncate">{conversation.title || "New conversation"}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => selectConversation(conversation)}
+                className={`flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${conversationId === conversation.id ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]"}`}
+              >
+                <span className="size-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
+                <span className="truncate">{conversation.title || "New conversation"}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete ${conversation.title || "conversation"}`}
+                title="Delete chat"
+                disabled={deletingConversationId === conversation.id}
+                onClick={(event) => handleDeleteConversation(event, conversation)}
+                className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] opacity-0 transition hover:bg-red-50 hover:text-red-600 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] group-hover:opacity-100 disabled:cursor-wait disabled:opacity-50"
+              >
+                <Icon name="trash" className="size-4" />
+              </button>
+            </div>
           )) : (
             <p className="px-3 py-2 text-sm leading-6 text-[var(--text-muted)]">Your conversations will appear here.</p>
           )}
