@@ -14,3 +14,17 @@ export const conversationValidator = [
     .isMongoId()
     .withMessage("Conversation must be a valid MongoDB ObjectId"),
 ];
+
+/** Validate a conversation title update. */
+export const conversationTitleValidator = [
+  body("title")
+    .isString()
+    .withMessage("Title must be a string")
+    .bail()
+    .trim()
+    .notEmpty()
+    .withMessage("Title is required")
+    .bail()
+    .isLength({ max: 60 })
+    .withMessage("Title must be 60 characters or fewer"),
+];

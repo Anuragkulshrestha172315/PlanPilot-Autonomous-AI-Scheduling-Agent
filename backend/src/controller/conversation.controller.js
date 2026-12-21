@@ -124,3 +124,18 @@ export async function deleteConversation(req, res, next) {
     await deleteMessagesByConversationId(conversation._id);
     return sendSuccess(res, 200, "Conversation deleted successfully", {});
 }
+
+export async function updateConversationTitle(req, res, next) {
+    const { conversationId } = req.params;
+    const conversation = await updateConversationForUser(
+        conversationId,
+        req.user._id,
+        { title: req.body.title },
+    );
+
+    if (!conversation) {
+        return next(new AppError(404, "Conversation not found"));
+    }
+
+    return sendSuccess(res, 200, "Conversation title updated", { conversation });
+}

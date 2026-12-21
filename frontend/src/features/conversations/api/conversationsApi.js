@@ -34,6 +34,15 @@ export async function deleteConversation(conversationId, accessToken) {
   return data;
 }
 
+export async function renameConversation(conversationId, title, accessToken) {
+  const { data } = await client.patch(
+    `/${conversationId}`,
+    { title },
+    authConfig(accessToken),
+  );
+  return data.data.conversation;
+}
+
 export function getConversationErrorMessage(error) {
   return error.response?.data?.message || "Unable to update conversation history.";
 }

@@ -6,6 +6,7 @@ import {
   fetchConversationMessages,
   fetchConversations,
   getConversationErrorMessage,
+  renameConversation as renameConversationRequest,
 } from "../../../conversations/api/conversationsApi.js";
 
 const suggestions = [
@@ -34,7 +35,9 @@ function Icon({ name, className = "size-5" }) {
     add: <><path d="M12 5v14M5 12h14" /></>,
     calendar: <><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M7.5 3v4M16.5 3v4M3.5 10h17" /></>,
     chevron: <path d="m9 18 6-6-6-6" />,
+    check: <path d="m5 12 4 4L19 6" />,
     close: <path d="m6 6 12 12M18 6 6 18" />,
+    edit: <><path d="M12 20h9" /><path d="m16.5 3.5 4 4L8 20H4v-4L16.5 3.5Z" /></>,
     focus: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3" /><path d="M12 1.5v3M22.5 12h-3M12 22.5v-3M1.5 12h3" /></>,
     menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
     moon: <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" />,
@@ -117,6 +120,9 @@ export default function SessionPage() {
   const [conversationId, setConversationId] = useState(null);
   const [historyError, setHistoryError] = useState("");
   const [deletingConversationId, setDeletingConversationId] = useState(null);
+  const [editingConversationId, setEditingConversationId] = useState(null);
+  const [editedTitle, setEditedTitle] = useState("");
+  const [renamingConversationId, setRenamingConversationId] = useState(null);
   const selectionRequestRef = useRef(0);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
@@ -201,9 +207,6 @@ export default function SessionPage() {
 
   async function handleDeleteConversation(event, conversation) {
     event.stopPropagation();
-    const confirmed = window.confirm(`Delete "${conversation.title}" from your chat history? This cannot be undone.`);
-    if (!confirmed) return;
-
     setDeletingConversationId(conversation.id);
     setHistoryError("");
     try {
@@ -216,6 +219,52 @@ export default function SessionPage() {
       setHistoryError(getConversationErrorMessage(requestError));
     } finally {
       setDeletingConversationId(null);
+    }
+  }
+
+  function startEditingConversation(event, conversation) {
+    event.stopPropagation();
+    setEditingConversationId(conversation.id);
+    setEditedTitle(conversation.title || "");
+    setHistoryError("");
+  }
+
+  function cancelEditingConversation() {
+    setEditingConversationId(null);
+    setEditedTitle("");
+  }
+
+  async function handleRenameConversation(event, conversation) {
+    event.preventDefault();
+    const title = editedTitle.trim();
+    if (!title) {
+      setHistoryError("Chat title cannot be empty.");
+      return;
+    }
+
+    if (title === conversation.title) {
+      cancelEditingConversation();
+      return;
+    }
+
+    setRenamingConversationId(conversation.id);
+    setHistoryError("");
+    try {
+      const updatedConversation = await renameConversationRequest(
+        conversation.id,
+        title,
+        accessToken,
+      );
+      setConversations((current) => current.map((item) => (
+        item.id === conversation.id
+          ? { ...item, title: updatedConversation.title }
+          : item
+      )));
+      cancelEditingConversation();
+    } catch (requestError) {
+      setHistoryError(getConversationErrorMessage(requestError));
+    } finally {
+      setRenamingConversationId(null);
     }
   }
 
@@ -370,24 +419,69 @@ export default function SessionPage() {
               key={conversation.id}
               className={`group flex items-center rounded-lg transition hover:bg-[var(--surface)] ${conversationId === conversation.id ? "bg-[var(--surface)]" : ""}`}
             >
-              <button
-                type="button"
-                onClick={() => selectConversation(conversation)}
-                className={`flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${conversationId === conversation.id ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]"}`}
-              >
-                <span className="size-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
-                <span className="truncate">{conversation.title || "New conversation"}</span>
-              </button>
-              <button
-                type="button"
-                aria-label={`Delete ${conversation.title || "conversation"}`}
-                title="Delete chat"
-                disabled={deletingConversationId === conversation.id}
-                onClick={(event) => handleDeleteConversation(event, conversation)}
-                className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] opacity-0 transition hover:bg-red-50 hover:text-red-600 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] group-hover:opacity-100 disabled:cursor-wait disabled:opacity-50"
-              >
-                <Icon name="trash" className="size-4" />
-              </button>
+              {editingConversationId === conversation.id ? (
+                <form onSubmit={(event) => handleRenameConversation(event, conversation)} className="flex min-w-0 flex-1 items-center gap-1 p-1">
+                  <input
+                    autoFocus
+                    aria-label="Chat title"
+                    maxLength={60}
+                    value={editedTitle}
+                    onChange={(event) => setEditedTitle(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") cancelEditingConversation();
+                    }}
+                    className="min-w-0 flex-1 rounded-md border border-[var(--border-hover)] bg-[var(--surface)] px-2 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Save chat title"
+                    title="Save"
+                    disabled={renamingConversationId === conversation.id || !editedTitle.trim()}
+                    className="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--accent)] transition hover:bg-[var(--accent-soft)] disabled:opacity-40"
+                  >
+                    <Icon name="check" className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Cancel title editing"
+                    title="Cancel"
+                    onClick={cancelEditingConversation}
+                    className="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] transition hover:bg-[var(--page-bg)]"
+                  >
+                    <Icon name="close" className="size-4" />
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => selectConversation(conversation)}
+                    className={`flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${conversationId === conversation.id ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]"}`}
+                  >
+                    <span className="size-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
+                    <span className="truncate">{conversation.title || "New conversation"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Rename ${conversation.title || "conversation"}`}
+                    title="Rename chat"
+                    onClick={(event) => startEditingConversation(event, conversation)}
+                    className="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] opacity-0 transition hover:bg-[var(--page-bg)] hover:text-[var(--text-primary)] focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] group-hover:opacity-100"
+                  >
+                    <Icon name="edit" className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${conversation.title || "conversation"}`}
+                    title="Delete chat"
+                    disabled={deletingConversationId === conversation.id}
+                    onClick={(event) => handleDeleteConversation(event, conversation)}
+                    className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] opacity-0 transition hover:bg-red-50 hover:text-red-600 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] group-hover:opacity-100 disabled:cursor-wait disabled:opacity-50"
+                  >
+                    <Icon name="trash" className="size-4" />
+                  </button>
+                </>
+              )}
             </div>
           )) : (
             <p className="px-3 py-2 text-sm leading-6 text-[var(--text-muted)]">Your conversations will appear here.</p>

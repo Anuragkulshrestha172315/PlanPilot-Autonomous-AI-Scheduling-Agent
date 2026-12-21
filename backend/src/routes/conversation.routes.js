@@ -6,9 +6,13 @@ import {
   getallConversations,
   getMessagesByConversationIdByUser,
   handleMessage,
+  updateConversationTitle,
 } from "../controller/conversation.controller.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { conversationValidator } from "../validators/conversation.validator.js";
+import {
+  conversationTitleValidator,
+  conversationValidator,
+} from "../validators/conversation.validator.js";
 
 const router = Router();
 
@@ -26,5 +30,12 @@ router.get(
   asyncHandler(getMessagesByConversationIdByUser),
 );
 router.delete("/:conversationId", requireAuth, asyncHandler(deleteConversation));
+router.patch(
+  "/:conversationId",
+  requireAuth,
+  conversationTitleValidator,
+  validate,
+  asyncHandler(updateConversationTitle),
+);
 
 export default router;
