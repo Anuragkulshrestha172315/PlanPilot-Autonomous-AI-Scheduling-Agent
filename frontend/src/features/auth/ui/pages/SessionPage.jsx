@@ -102,6 +102,8 @@ export default function SessionPage() {
   const [theme, setTheme] = useState(() => localStorage.getItem("downbot-theme") || "light");
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([]);
   const [conversations, setConversations] = useState([]);
@@ -144,6 +146,8 @@ export default function SessionPage() {
     const userMessage = { role: "user", content };
     const assistantMessage = { role: "assistant", content: "" };
     const nextMessages = [...messages, userMessage, assistantMessage];
+    let activeConversationId = conversationId;
+    let assistantContent = "";
     setMessages(nextMessages);
     setInput("");
     setError("");
@@ -155,6 +159,7 @@ export default function SessionPage() {
         conversationId,
         accessToken,
         onConversation: (conversation) => {
+          activeConversationId = conversation.conversationId;
           setConversationId(conversation.conversationId);
           setConversations((current) => {
             const existing = current.find((item) => item.id === conversation.conversationId);
@@ -171,16 +176,28 @@ export default function SessionPage() {
           });
         },
         onChunk: (chunk) => {
+          assistantContent += chunk;
           setMessages((current) => current.map((message, index) => (
             index === current.length - 1
               ? { ...message, content: message.content + chunk }
               : message
           )));
+          setConversations((current) => current.map((item) => (
+            item.id === activeConversationId
+              ? {
+                  ...item,
+                  messages: [...nextMessages.slice(0, -1), { ...assistantMessage, content: assistantContent }],
+                }
+              : item
+          )));
         },
       });
       setConversations((current) => current.map((item) => (
-        item.id === conversationId
-          ? { ...item, messages: nextMessages }
+        item.id === activeConversationId
+          ? {
+              ...item,
+              messages: [...nextMessages.slice(0, -1), { ...assistantMessage, content: assistantContent }],
+            }
           : item
       )));
     } catch (requestError) {
@@ -200,6 +217,9 @@ export default function SessionPage() {
   }
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || "there";
+  const visibleConversations = conversations.filter((conversation) => (
+    conversation.title?.toLowerCase().includes(searchTerm.toLowerCase())
+  ));
 
   return (
     <main className="flex h-screen min-h-[560px] overflow-hidden bg-[var(--surface)] text-[var(--text-primary)]">
@@ -232,19 +252,32 @@ export default function SessionPage() {
 
         <button
           type="button"
-          onClick={() => document.getElementById("chat-input")?.focus()}
+          onClick={() => {
+            setSearchOpen((open) => !open);
+            setSearchTerm("");
+          }}
           className="mt-2 flex h-10 items-center gap-3 rounded-xl px-3.5 text-sm text-[var(--text-secondary)] transition hover:bg-[var(--surface)] hover:text-[var(--text-primary)]"
         >
           <Icon name="search" className="size-[18px]" />
           Search chats
           <span className="ml-auto text-xs text-[var(--text-muted)]">⌘ K</span>
         </button>
+        {searchOpen && (
+          <input
+            autoFocus
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder="Search conversations"
+            aria-label="Search conversations"
+            className="mx-1 mt-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+          />
+        )}
 
         <div className="mt-8 flex items-center justify-between px-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Recent</p>
         </div>
         <nav aria-label="Recent conversations" className="mt-2 flex-1 space-y-1 overflow-y-auto">
-          {conversations.length ? conversations.map((conversation) => (
+          {visibleConversations.length ? visibleConversations.map((conversation) => (
             <button
               type="button"
               key={conversation.id}
