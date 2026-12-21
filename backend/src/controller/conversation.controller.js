@@ -3,15 +3,16 @@ import { generateTitle } from "../services/ai/ai-title.services.js";
 import {
     createConversation,
     findConversationByIdForUser,
+    findConversationsByUserId,
     updateConversationForUser,
 } from "../DAO/conversation.dao.js";
 import {
     createMessage,
     findMessagesByConversationId,
-    findMessagesByConversationIdByUser
 } from "../DAO/message.dao.js";
 import model from "../services/ai/main.services.js";
 import { AIMessage, HumanMessage } from "langchain";
+import { sendSuccess } from "../utils/apiResponse.js";
 
 function getTextContent(content) {
     if (typeof content === "string") return content;
@@ -92,9 +93,8 @@ export async function handleMessage(req, res, next) {
 
 export async function getallConversations(req, res, next) {
     const user = req.user;
-    
-    const conversations = await getallConversations(user._id);
-    return sendResponse(res, 200, 'Conversations retrieved successfully', {conversations});
+    const conversations = await findConversationsByUserId(user._id);
+    return sendSuccess(res, 200, "Conversations retrieved successfully", { conversations });
 }
 
 export async function getMessagesByConversationIdByUser(req, res, next) {
@@ -107,6 +107,5 @@ export async function getMessagesByConversationIdByUser(req, res, next) {
     }
 
     const messages = await findMessagesByConversationId(conversation._id);
-    return sendResponse(res, 200, 'Messages retrieved successfully', { messages }); wdf  
-     
+    return sendSuccess(res, 200, "Messages retrieved successfully", { messages });
 }
