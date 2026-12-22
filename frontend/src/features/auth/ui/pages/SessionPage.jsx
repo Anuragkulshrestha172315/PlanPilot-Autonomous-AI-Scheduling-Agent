@@ -109,7 +109,14 @@ async function sendMessage({ content, conversationId, accessToken, onConversatio
 
 export default function SessionPage() {
   const { user, accessToken, logout } = useAuth();
-  const [theme, setTheme] = useState(() => localStorage.getItem("downbot-theme") || "light");
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = localStorage.getItem("downbot-theme");
+    return savedTheme === "dark" || savedTheme === "light"
+      ? savedTheme
+      : window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+  });
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -131,6 +138,11 @@ export default function SessionPage() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      "content",
+      theme === "dark" ? "#101713" : "#f7f7f4",
+    );
     localStorage.setItem("downbot-theme", theme);
   }, [theme]);
 
@@ -519,14 +531,26 @@ export default function SessionPage() {
             <span className="hidden text-[var(--border-hover)] sm:inline">/</span>
             <span className="hidden text-sm text-[var(--text-secondary)] sm:inline">A space to think clearly</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setPreferencesOpen(true)}
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--page-bg)] hover:text-[var(--text-primary)]"
-          >
-            <Icon name="settings" className="size-[18px]" />
-            <span className="hidden sm:inline">Preferences</span>
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--page-bg)] hover:text-[var(--text-primary)]"
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} className="size-[18px]" />
+              <span className="hidden sm:inline">{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreferencesOpen(true)}
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--page-bg)] hover:text-[var(--text-primary)]"
+            >
+              <Icon name="settings" className="size-[18px]" />
+              <span className="hidden sm:inline">Preferences</span>
+            </button>
+          </div>
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -640,29 +664,7 @@ export default function SessionPage() {
               </button>
             </div>
 
-            <div className="mt-8">
-              <h3 className="text-sm font-semibold">Appearance</h3>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">Choose how Downbot looks on this device.</p>
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                {[
-                  { id: "light", label: "Light", icon: "sun" },
-                  { id: "dark", label: "Dark", icon: "moon" },
-                ].map((option) => (
-                  <button
-                    type="button"
-                    key={option.id}
-                    onClick={() => setTheme(option.id)}
-                    aria-pressed={theme === option.id}
-                    className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium transition ${theme === option.id ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]"}`}
-                  >
-                    <Icon name={option.icon} className="size-[18px]" />
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-7 border-t border-[var(--border)] pt-5">
+            <div className="mt-8 border-t border-[var(--border)] pt-5">
               <p className="text-sm font-semibold">{user?.name}</p>
               <p className="mt-1 text-sm text-[var(--text-secondary)]">{user?.email}</p>
               <button

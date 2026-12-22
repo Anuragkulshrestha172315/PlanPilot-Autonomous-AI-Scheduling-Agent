@@ -9,8 +9,14 @@
     <script>
       (() => {
         const media = window.matchMedia("(prefers-color-scheme: dark)");
+        const savedTheme = localStorage.getItem("downbot-theme");
         const applyTheme = () => {
-          const theme = media.matches ? "dark" : "light";
+          const theme =
+            savedTheme === "dark" || savedTheme === "light"
+              ? savedTheme
+              : media.matches
+                ? "dark"
+                : "light";
           document.documentElement.dataset.theme = theme;
           document.documentElement.style.colorScheme = theme;
           document.querySelector('meta[name="theme-color"]')?.setAttribute(
@@ -19,7 +25,6 @@
           );
         };
         applyTheme();
-        media.addEventListener("change", applyTheme);
       })();
     </script>
   </head>
