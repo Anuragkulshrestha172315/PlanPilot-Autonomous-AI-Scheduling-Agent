@@ -537,10 +537,9 @@ export default function SessionPage() {
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
               title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--page-bg)] hover:text-[var(--text-primary)]"
+              className="grid size-9 place-items-center rounded-lg text-[var(--text-secondary)] transition hover:bg-[var(--page-bg)] hover:text-[var(--text-primary)]"
             >
               <Icon name={theme === "dark" ? "sun" : "moon"} className="size-[18px]" />
-              <span className="hidden sm:inline">{theme === "dark" ? "Light mode" : "Dark mode"}</span>
             </button>
             <button
               type="button"
